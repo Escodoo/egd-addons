@@ -38,7 +38,10 @@ class TestPurchaseRequestLine(common.TransactionCase):
         self.assertEqual(line.estimated_cost, 60)
         other = self.Line.create(self._line_vals(2, egd_estimated_unit_cost=0))
         self.assertEqual(other.egd_estimated_unit_cost, 0)
-        product = self.product.copy({"standard_price": 7})
+        # standard_price is company dependent and is not carried by copy()
+        product = self.env["product.product"].create(
+            {"name": "Other requested product", "standard_price": 7}
+        )
         line.product_id = product
         self.assertEqual(line.egd_estimated_unit_cost, 7)
 
