@@ -69,6 +69,52 @@ class TestPurchaseOrderLineImportPrice(TransactionCase):
         )
         self.assertEqual(order_line.price_unit, 42.0)
 
+    def test_import_file_keeps_zero_price_line(self):
+        order_line = self.env["purchase.order.line"].create(
+            {
+                "order_id": self.order.id,
+                "product_id": self.product.id,
+                "name": self.product.display_name,
+                "product_qty": 2.0,
+                "price_unit": 0.0,
+                "product_uom": self.product.uom_id.id,
+                "date_planned": self.order.date_order,
+            }
+        )
+        self.assertEqual(order_line.price_unit, 0.0)
+
+        # A zero price_unit must also be preserved on import, otherwise the
+        # seller price would be applied just like for a non-import write.
+        order_line.with_context(
+            import_file=True
+        )._compute_price_unit_and_date_planned_and_name()
+        self.assertEqual(order_line.price_unit, 0.0)
+
+    def test_import_file_company_id_on_header_does_not_overwrite_price(self):
+        order_line = self.env["purchase.order.line"].create(
+            {
+                "order_id": self.order.id,
+                "product_id": self.product.id,
+                "name": self.product.display_name,
+                "product_qty": 1.0,
+                "price_unit": 0.0,
+                "product_uom": self.product.uom_id.id,
+                "date_planned": self.order.date_order,
+            }
+        )
+        self.assertEqual(order_line.price_unit, 0.0)
+
+        # Writing company_id on the order header (as the import of a PO
+        # spreadsheet with a company column would do) propagates to the
+        # line's related company_id field and must not overwrite the price.
+        self.order.with_context(import_file=True).write(
+            {"company_id": self.order.company_id.id}
+        )
+        order_line.with_context(
+            import_file=True
+        )._compute_price_unit_and_date_planned_and_name()
+        self.assertEqual(order_line.price_unit, 0.0)
+
     def test_without_import_file_uses_seller_price(self):
         with Form(self.order) as order_form:
             with order_form.order_line.new() as line_form:
