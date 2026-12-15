@@ -115,6 +115,24 @@ class TestPurchaseOrderLineImportPrice(TransactionCase):
         )._compute_price_unit_and_date_planned_and_name()
         self.assertEqual(order_line.price_unit, 0.0)
 
+    def test_import_file_computes_date_planned_on_new_line_without_it(self):
+        order_line = (
+            self.env["purchase.order.line"]
+            .with_context(import_file=True)
+            .create(
+                {
+                    "order_id": self.order.id,
+                    "product_id": self.product.id,
+                    "name": self.product.display_name,
+                    "product_qty": 1.0,
+                    "price_unit": 42.0,
+                    "product_uom": self.product.uom_id.id,
+                }
+            )
+        )
+        self.assertEqual(order_line.price_unit, 42.0)
+        self.assertTrue(order_line.date_planned)
+
     def test_without_import_file_uses_seller_price(self):
         with Form(self.order) as order_form:
             with order_form.order_line.new() as line_form:

@@ -88,7 +88,11 @@ class PurchaseOrderLine(models.Model):
 
     @api.depends("product_qty", "product_uom", "company_id")
     def _compute_price_unit_and_date_planned_and_name(self):
-        lines_to_skip = self if self.env.context.get("import_file") else self.browse()
-        return super(
-            PurchaseOrderLine, self - lines_to_skip
-        )._compute_price_unit_and_date_planned_and_name()
+        import_prices = {}
+        if self.env.context.get("import_file"):
+            import_prices = {line.id: line.price_unit for line in self}
+        result = super()._compute_price_unit_and_date_planned_and_name()
+        for line in self:
+            if line.id in import_prices:
+                line.price_unit = import_prices[line.id]
+        return result
