@@ -85,3 +85,15 @@ class PurchaseOrderLine(models.Model):
             if record.price_unit > price_unit:
                 target_above = True
             record.egd_target_above = target_above
+
+    @api.depends("product_qty", "product_uom", "company_id")
+    def _compute_price_unit_and_date_planned_and_name(self):
+        if not self.env.context.get("import_file"):
+            return super()._compute_price_unit_and_date_planned_and_name()
+        import_prices = {}
+        for line in self:
+            import_prices[line.id] = line.price_unit
+        result = super()._compute_price_unit_and_date_planned_and_name()
+        for line in self:
+            line.price_unit = import_prices[line.id]
+        return result
