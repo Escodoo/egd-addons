@@ -90,6 +90,35 @@ class TestPurchaseOrderLineImportPrice(TransactionCase):
         )._compute_price_unit_and_date_planned_and_name()
         self.assertEqual(order_line.price_unit, 0.0)
 
+    def test_import_file_keeps_price_for_multiple_lines_in_one_batch(self):
+        lines = self.env["purchase.order.line"].create(
+            [
+                {
+                    "order_id": self.order.id,
+                    "product_id": self.product.id,
+                    "name": self.product.display_name,
+                    "product_qty": 1.0,
+                    "price_unit": 100.0,
+                    "product_uom": self.product.uom_id.id,
+                    "date_planned": self.order.date_order,
+                },
+                {
+                    "order_id": self.order.id,
+                    "product_id": self.product.id,
+                    "name": self.product.display_name,
+                    "product_qty": 1.0,
+                    "price_unit": 0.0,
+                    "product_uom": self.product.uom_id.id,
+                    "date_planned": self.order.date_order,
+                },
+            ]
+        )
+
+        lines.with_context(import_file=True).write({"product_qty": 2.0})
+
+        self.assertEqual(lines[0].price_unit, 100.0)
+        self.assertEqual(lines[1].price_unit, 0.0)
+
     def test_import_file_company_id_on_header_does_not_overwrite_price(self):
         order_line = self.env["purchase.order.line"].create(
             {
