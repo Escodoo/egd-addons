@@ -14,6 +14,8 @@ class TestPurchaseOrderLineImportPrice(TransactionCase):
                 "name": "Import Price Product",
                 "type": "consu",
                 "standard_price": 10.0,
+                # Price/date tests do not need company-default purchase taxes.
+                "supplier_taxes_id": [(5, 0, 0)],
             }
         )
         cls.env["product.supplierinfo"].create(
@@ -91,28 +93,34 @@ class TestPurchaseOrderLineImportPrice(TransactionCase):
         self.assertEqual(order_line.price_unit, 0.0)
 
     def test_import_file_keeps_price_for_multiple_lines_in_one_batch(self):
-        lines = self.env["purchase.order.line"].create(
-            [
-                {
-                    "order_id": self.order.id,
-                    "product_id": self.product.id,
-                    "name": self.product.display_name,
-                    "product_qty": 1.0,
-                    "price_unit": 100.0,
-                    "product_uom": self.product.uom_id.id,
-                    "date_planned": self.order.date_order,
-                },
-                {
-                    "order_id": self.order.id,
-                    "product_id": self.product.id,
-                    "name": self.product.display_name,
-                    "product_qty": 1.0,
-                    "price_unit": 0.0,
-                    "product_uom": self.product.uom_id.id,
-                    "date_planned": self.order.date_order,
-                },
-            ]
+        lines = (
+            self.env["purchase.order.line"]
+            .with_context(import_file=True)
+            .create(
+                [
+                    {
+                        "order_id": self.order.id,
+                        "product_id": self.product.id,
+                        "name": self.product.display_name,
+                        "product_qty": 1.0,
+                        "price_unit": 100.0,
+                        "product_uom": self.product.uom_id.id,
+                        "date_planned": self.order.date_order,
+                    },
+                    {
+                        "order_id": self.order.id,
+                        "product_id": self.product.id,
+                        "name": self.product.display_name,
+                        "product_qty": 1.0,
+                        "price_unit": 0.0,
+                        "product_uom": self.product.uom_id.id,
+                        "date_planned": self.order.date_order,
+                    },
+                ]
+            )
         )
+        self.assertEqual(lines[0].price_unit, 100.0)
+        self.assertEqual(lines[1].price_unit, 0.0)
 
         lines.with_context(import_file=True).write({"product_qty": 2.0})
 
