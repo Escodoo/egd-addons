@@ -5,7 +5,7 @@
     "name": "EGD Purchase Custom",
     "summary": """
         EGD Purchase Custom""",
-    "version": "16.0.1.1.0",
+    "version": "16.0.1.2.1",
     "license": "AGPL-3",
     "author": "Escodoo",
     "website": "https://github.com/Escodoo/egd-addons",
