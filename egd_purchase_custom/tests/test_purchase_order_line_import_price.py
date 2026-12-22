@@ -174,25 +174,29 @@ class TestPurchaseOrderLineImportPrice(TransactionCase):
         # Reproduce base_import creating a new line on an existing order.
         order_xmlid = self.order.export_data(["id"])["datas"][0][0]
         description = "HT02466 imported line without planned date"
-        result = self.env["purchase.order"].with_context(import_file=True).load(
-            [
-                "id",
-                "company_id/.id",
-                "order_line/product_id/.id",
-                "order_line/name",
-                "order_line/product_qty",
-                "order_line/price_unit",
-            ],
-            [
+        result = (
+            self.env["purchase.order"]
+            .with_context(import_file=True)
+            .load(
                 [
-                    order_xmlid,
-                    str(self.order.company_id.id),
-                    str(self.product.id),
-                    description,
-                    "1",
-                    str(price_unit),
-                ]
-            ],
+                    "id",
+                    "company_id/.id",
+                    "order_line/product_id/.id",
+                    "order_line/name",
+                    "order_line/product_qty",
+                    "order_line/price_unit",
+                ],
+                [
+                    [
+                        order_xmlid,
+                        str(self.order.company_id.id),
+                        str(self.product.id),
+                        description,
+                        "1",
+                        str(price_unit),
+                    ]
+                ],
+            )
         )
         self.assertEqual(result["ids"], [self.order.id], result.get("messages"))
         self.order.invalidate_recordset(["order_line"])
