@@ -169,3 +169,44 @@ class TestPurchaseOrderLineImportPrice(TransactionCase):
                 line_form.product_qty = 1.0
         order_line = self.order.order_line[-1]
         self.assertEqual(order_line.price_unit, 100.0)
+
+    def _load_new_line_without_date_planned(self, price_unit):
+        # Reproduce base_import creating a new line on an existing order.
+        order_xmlid = self.order.export_data(["id"])["datas"][0][0]
+        description = "HT02466 imported line without planned date"
+        result = self.env["purchase.order"].with_context(import_file=True).load(
+            [
+                "id",
+                "company_id/.id",
+                "order_line/product_id/.id",
+                "order_line/name",
+                "order_line/product_qty",
+                "order_line/price_unit",
+            ],
+            [
+                [
+                    order_xmlid,
+                    str(self.order.company_id.id),
+                    str(self.product.id),
+                    description,
+                    "1",
+                    str(price_unit),
+                ]
+            ],
+        )
+        self.assertEqual(result["ids"], [self.order.id], result.get("messages"))
+        self.order.invalidate_recordset(["order_line"])
+        self.assertEqual(len(self.order.order_line), 1)
+        line = self.order.order_line
+        self.assertEqual(line.product_id, self.product)
+        self.assertEqual(line.product_qty, 1.0)
+        self.assertEqual(line.price_unit, price_unit)
+        self.assertEqual(line.name, description)
+        self.assertEqual(line.product_uom, self.product.uom_po_id)
+        self.assertTrue(line.date_planned)
+
+    def test_load_new_line_without_date_planned_preserves_price(self):
+        self._load_new_line_without_date_planned(42.0)
+
+    def test_load_new_line_without_date_planned_preserves_zero_price(self):
+        self._load_new_line_without_date_planned(0.0)
